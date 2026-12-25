@@ -86,7 +86,7 @@ let g:goda_anymotion#unit = 'line'
 
 [`:help goda_kasane`](doc/goda_kasane.txt)。標準の関数との違いもここにあります。
 
-テストは `go test ./...` です(入っている Vim と Neovim で動かします)。
+テストは `go test -count=1 ./...` です(入っている Vim と Neovim で動かします)。
 
 ## License
 

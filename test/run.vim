@@ -13,7 +13,7 @@ endfunction
 function! s:test_romaji() abort
   let list = ['foo', 'かんたんに探す', 'kantan']
   let [matched, positions, scores] = goda_kasane#matchfuzzypos(list, 'kantan')
-  call assert_equal(['かんたんに探す', 'kantan'], sort(copy(matched)))
+  call assert_equal(sort(['かんたんに探す', 'kantan']), sort(copy(matched)))
   call assert_equal([0, 1, 2, 3], positions[index(matched, 'かんたんに探す')])
   call assert_equal(v:t_number, type(scores[0]))
   call assert_true(scores[0] >= scores[1], string(scores))
@@ -127,16 +127,16 @@ function! s:test_restart() abort
 endfunction
 
 let s:ran = 0
+let s:failures = []
 for s:name in map(split(execute('function /_test_'), "\n"), 'matchstr(v:val, ''<SNR>\d\+_test_\w\+'')')
   let s:ran += 1
-  let s:before = len(v:errors)
+  let v:errors = []
   try
     call call(s:name, [])
   catch
     call add(v:errors, v:throwpoint . ': ' . v:exception)
   endtry
-  let s:failed = remove(v:errors, s:before, -1)
-  call extend(v:errors, map(s:failed, 'substitute(s:name, ".*_test_", "", "") . ": " . v:val'))
+  call extend(s:failures, map(v:errors, 'matchstr(s:name, "_test_\\zs.*") . ": " . v:val'))
 endfor
-call writefile(v:errors + ['# ' . s:ran], $GODA_KASANE_RESULT)
+call writefile(s:failures + ['# ' . s:ran], $GODA_KASANE_RESULT)
 qall!

@@ -1,8 +1,9 @@
 // Package test runs the tests of test/run.vim in Vim and Neovim, with the
 // binary of test/goda.
 //
-//	go test ./test
+//	go test -count=1 ./test
 //
+// (-count=1: go does not see that the Vim script changed.)
 // An editor that is not installed is skipped.
 package test
 

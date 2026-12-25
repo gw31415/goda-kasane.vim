@@ -1,0 +1,124 @@
+*goda_kasane.txt*	matchfuzzypos() that reads Japanese, on kasane
+
+Author: gw31415
+License: MIT
+
+==============================================================================
+CONTENTS					*goda_kasane-contents*
+
+INTRODUCTION			|goda_kasane-introduction|
+INSTALL				|goda_kasane-install|
+FUNCTIONS			|goda_kasane-functions|
+VARIABLES			|goda_kasane-variables|
+TROUBLESHOOTING			|goda_kasane-troubleshooting|
+
+==============================================================================
+INTRODUCTION					*goda_kasane-introduction*
+			*goda-kasane* *goda-kasane.vim* *goda_kasane*
+
+goda-kasane.vim has the functions |matchfuzzy()| and |matchfuzzypos()| on
+kasane (https://github.com/gw31415/kasane), a Japanese fuzzy search engine:
+romaji and kana find Japanese text, kanji too with a dictionary. The
+arguments and the results are those of the functions of the editor, so that
+they go where those do.
+
+==============================================================================
+INSTALL						*goda_kasane-install*
+
+Requires goda.vim (|goda-install|), and Vim 9.1 or newer or Neovim 0.11 or
+newer; Go and a C compiler to build (Linux amd64 and arm64, macOS arm64).
+Install Shougo/goda.vim and gw31415/goda-kasane.vim with your plugin manager.
+Nothing is read at startup: the plugin is loaded by the first call of its
+functions.
+
+It needs a configuration module of your own, a small Go program with the
+options of kasane (the dictionary, the romaji table):
+
+1. Create it in |g:goda_kasane#config_dir| ("goda-kasane" in
+   stdpath("config") of Neovim, ~/.vim/goda-kasane of Vim); keep it in your
+   dotfiles: >sh
+
+	mkdir -p ~/.vim/goda-kasane && cd ~/.vim/goda-kasane
+	go mod init goda-kasane-config
+	go get github.com/gw31415/goda-kasane.vim@latest
+<
+2. Write its main.go (the template is "config/main.go" of this plugin), then
+   "go mod tidy": >go
+
+	host.Main(kasane.Plugin(gk.Options{
+		ReadingDictionary: "/home/you/.local/share/lindera-ipadic",
+	}))
+<
+The options, and where to get the dictionary, are in the README of
+https://github.com/gw31415/kasane/tree/main/go. ResultLimit is not used: the
+functions have "limit".
+
+The binary is built by goda.vim when it is first needed, and again when the
+configuration or the plugins changed (|goda_kasane#build()|). When the plugin
+is loaded lazily by a plugin manager that keeps its plugins apart or keeps
+their old versions, set |g:goda#workspace| to the directories of the plugins
+installed.
+
+==============================================================================
+FUNCTIONS					*goda_kasane-functions*
+
+						*goda_kasane#matchfuzzypos()*
+goda_kasane#matchfuzzypos({list}, {str} [, {dict}])
+		As |matchfuzzypos()|: the items of {list} that match {str},
+		the best first, the character indexes matched in each, and
+		their scores. In {dict}, "key", "text_cb", "limit" and
+		"matchseq" are those of matchfuzzypos(), and one more:
+		    all_occurrences	When |TRUE|, the positions are those
+				of every occurrence in the text, like the
+				flag "g" of |:substitute|, and not of the best
+				one only. The items found and their order are
+				the same.
+		Example: >vim
+			:echo goda_kasane#matchfuzzypos(['検索', 'foo'], 'kensa')
+<			results in [['検索'], [[0, 1]], [-21474836661]].
+
+		What differs from matchfuzzypos():
+		- What matches, and the order, are up to kasane. "camelcase"
+		  is not used.
+		- The scores compare the results of one call only (higher is
+		  better); they are negative.
+		- An error of the binary is thrown.
+
+		The texts of {list} are sent to the binary when they are not
+		those of the last call, compared by their contents: to narrow
+		a long list down as the user types costs the search only, and
+		a list changed in place is seen. Without "limit" every match
+		is returned, as matchfuzzypos() does: give the number you
+		show when the list is long.
+
+						*goda_kasane#matchfuzzy()*
+goda_kasane#matchfuzzy({list}, {str} [, {dict}])
+		As |matchfuzzy()|: the first List of
+		|goda_kasane#matchfuzzypos()|.
+
+						*goda_kasane#build()*
+goda_kasane#build()
+		Build the binary from |g:goda_kasane#config_dir|
+		(|goda#build()|), stopping the one that runs. goda.vim builds
+		it by itself when it is missing or outdated as it starts: call
+		this after you changed the configuration while the binary
+		runs, or when an error says so.
+
+==============================================================================
+VARIABLES					*goda_kasane-variables*
+
+g:goda_kasane#config_dir			*g:goda_kasane#config_dir*
+g:goda_kasane#binary				*g:goda_kasane#binary*
+		The configuration module and the binary; see
+		|goda#configured#new()|. Default: "goda-kasane" in
+		stdpath("config") (~/.vim of Vim), and goda-kasane in the
+		directory "goda-kasane" of the cache.
+
+==============================================================================
+TROUBLESHOOTING					*goda_kasane-troubleshooting*
+
+- |goda#log()| with "kasane" has what the binary wrote.
+- After editing main.go while the binary runs, call |goda_kasane#build()|.
+
+==============================================================================
+vim:tw=78:ts=8:noet:ft=help:norl:
